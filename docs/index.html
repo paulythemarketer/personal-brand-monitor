@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal brand monitor</title>
+<meta name="description" content="Weekly dashboard of who talks about your founder and team: own posts vs third-party mentions, reactions, podcasts, events and lists.">
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#16181d; --muted:#5d6370; --line:#e3e1da; --own:#b9c3ff; --third:#2b4cff; --accent:#2b4cff; --chip:#efeee9; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:1120px; margin:0 auto; padding:48px 24px 80px; }
+  h1 { font-size:clamp(28px,4vw,40px); line-height:1.1; margin:0 0 8px; letter-spacing:-0.02em; }
+  h2 { font-size:22px; margin:0 0 4px; letter-spacing:-0.01em; }
+  h3 { font-size:14px; margin:18px 0 8px; color:var(--muted); font-weight:600; }
+  .lead { color:var(--muted); margin:0 0 6px; max-width:760px; }
+  .meta { color:var(--muted); font-size:14px; margin-bottom:28px; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 9px; border-radius:999px; background:#fbf0d9; color:#8a5a00; margin-right:6px; }
+  .people { display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:20px; }
+  @media (max-width:520px) { .people { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; }
+  .role { color:var(--muted); font-size:14px; }
+  .kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-top:16px; }
+  .kpi { background:#fbfbf9; border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .kpi b { display:block; font-size:24px; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; }
+  .kpi span { font-size:12px; color:var(--muted); }
+  .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin-top:6px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .bars { display:flex; flex-direction:column; gap:6px; }
+  .bar { display:grid; grid-template-columns:150px 1fr 28px; gap:8px; align-items:center; font-size:13px; }
+  .bar .track { height:10px; background:var(--chip); border-radius:999px; overflow:hidden; }
+  .bar .fill { height:100%; background:var(--accent); border-radius:999px; }
+  .bar em { font-style:normal; text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); }
+  .amps { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { background:var(--chip); border-radius:999px; padding:4px 10px; font-size:13px; }
+  .feed { margin-top:28px; }
+  .filters { display:flex; flex-wrap:wrap; gap:10px; margin:10px 0 14px; align-items:center; }
+  select { border:1px solid var(--line); border-radius:10px; padding:7px 10px; font:inherit; font-size:14px; background:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; padding:8px 6px; border-bottom:1px solid var(--line); }
+  td { padding:10px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  td .sub { color:var(--muted); font-size:12px; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { font-size:12px; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .t-own { background:#eef0ff; color:#3a46a8; } .t-third { background:#e6f3ec; color:#1f7a4d; }
+  a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+  details { margin-top:28px; color:var(--muted); font-size:14px; }
+  details ul { padding-left:18px; }
+  svg text { font-size:10px; fill:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Who talks about your people?</h1>
+  <p class="lead">A founder's or salesperson's name opens doors long before the company's does. This page shows, week by week, what they publish themselves and what others say about them: posts, podcasts, events, quotes and lists.</p>
+  <p class="meta" id="meta"></p>
+
+  <section class="people" id="people"></section>
+
+  <section class="card feed">
+    <h2>All mentions</h2>
+    <div class="filters">
+      <select id="f-person" aria-label="Person"><option value="">Everyone</option></select>
+      <select id="f-own" aria-label="Author"><option value="">Own and others</option><option value="third">Others only</option><option value="own">Own only</option></select>
+      <select id="f-kind" aria-label="Kind"><option value="">All kinds</option></select>
+      <span class="role" id="count"></span>
+    </div>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>Person</th><th>Mention</th><th>Kind</th><th>Who</th><th>Date</th><th class="num">Reactions</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+
+  <details>
+    <summary>How the data is collected</summary>
+    <ul>
+      <li>Apify tasks run once a week: Google search for each name (with and without the company), LinkedIn post search and X search for the exact name.</li>
+      <li>Namesakes: a web page counts only if it mentions the person's name and the company (or another context word set in <code>config/people.json</code>). Social posts are kept on the exact name.</li>
+      <li>Own vs others: a mention is "own" when the person wrote it or it's on one of their own domains. Everything else counts as third-party.</li>
+      <li>Kind comes from simple rules (podcast, event, interview, quote, list, directory). They're regular expressions in the config, easy to audit and change.</li>
+      <li>Reactions are counted for social posts only. Web pages have no comparable number.</li>
+      <li>A page found again in a later week is counted once.</li>
+    </ul>
+    <p>Open-source template: Apify → Python → static page on GitHub Pages. <a href="https://github.com/paulythemarketer/personal-brand-monitor">Code and setup</a>.</p>
+  </details>
+</main>
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtWeek = w => new Date(w + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+function weeklyChart(weekly) {
+  const W = 380, H = 120, pad = 18, n = weekly.length || 1, bw = (W - pad) / n * 0.62;
+  const max = Math.max(1, ...weekly.map(w => w.own + w.third));
+  const y = v => (H - pad) * (v / max);
+  const bars = weekly.map((w, i) => {
+    const x = pad + i * (W - pad) / n, ht = y(w.third), ho = y(w.own);
+    return `<rect x="${x}" y="${H - pad - ht}" width="${bw}" height="${ht}" rx="3" fill="var(--third)"><title>${fmtWeek(w.week)}: ${w.third} by others, ${w.own} own</title></rect>
+      <rect x="${x}" y="${H - pad - ht - ho}" width="${bw}" height="${ho}" rx="3" fill="var(--own)"></rect>
+      ${i % 2 === 0 || n <= 6 ? `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${fmtWeek(w.week)}</text>` : ""}`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Mentions per week">${bars}</svg>`;
+}
+function personCard(p) {
+  const maxK = Math.max(1, ...p.kinds.map(k => k[1]));
+  return `<article class="card">
+    <h2>${esc(p.name)}</h2><div class="role">${esc(p.role)}</div>
+    <div class="kpis">
+      <div class="kpi"><b>${p.total}</b><span>mentions</span></div>
+      <div class="kpi"><b>${p.third_share}%</b><span>by others</span></div>
+      <div class="kpi"><b>${p.reactions.toLocaleString("en")}</b><span>social reactions</span></div>
+      <div class="kpi"><b>${p.new_this_week}</b><span>this week</span></div>
+    </div>
+    <h3>Per week</h3>${weeklyChart(p.weekly)}
+    <div class="legend"><span><i style="background:var(--third)"></i>by others</span><span><i style="background:var(--own)"></i>own</span></div>
+    <h3>What kind</h3>
+    <div class="bars">${p.kinds.map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${100 * v / maxK}%"></div></div><em>${v}</em></div>`).join("")}</div>
+    <h3>Who amplifies them</h3>
+    <div class="amps">${p.amplifiers.length ? p.amplifiers.map(([a, n]) => `<span class="chip">${esc(a)}${n > 1 ? ` · ${n}` : ""}</span>`).join("") : '<span class="role">No third-party mentions yet</span>'}</div>
+  </article>`;
+}
+let DATA = null;
+function renderRows() {
+  const fp = document.getElementById("f-person").value, fo = document.getElementById("f-own").value, fk = document.getElementById("f-kind").value;
+  const rows = DATA.mentions.filter(m => (!fp || m.person === fp) && (!fo || (fo === "own") === m.own) && (!fk || m.kind === fk));
+  document.getElementById("count").textContent = `${rows.length} of ${DATA.mentions.length}`;
+  document.getElementById("rows").innerHTML = rows.map(m => {
+    const label = m.title || (m.text.length > 110 ? m.text.slice(0, 110) + "…" : m.text);
+    return `<tr><td>${esc(m.person)}</td>
+      <td><a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(label)}</a><div class="sub">${esc(m.source)}${m.title && m.text ? " · " + esc(m.text.slice(0, 90)) + (m.text.length > 90 ? "…" : "") : ""}</div></td>
+      <td>${esc(m.kind)}</td>
+      <td><span class="tag ${m.own ? "t-own" : "t-third"}">${m.own ? "own" : esc(m.author || m.domain)}</span></td>
+      <td style="white-space:nowrap">${esc(m.posted)}</td>
+      <td class="num">${m.source === "Web" ? "" : m.reactions}</td></tr>`;
+  }).join("");
+}
+fetch("data.json").then(r => r.json()).then(d => {
+  DATA = d;
+  const filtered = Object.values(d.filtered || {}).reduce((a, b) => a + b, 0);
+  document.getElementById("meta").innerHTML = `${d.mode === "demo" ? '<span class="badge">Demo data</span>' : ""}${esc(d.company)} · updated ${esc(d.updated)} · ${d.mentions.length} mentions${filtered ? `, ${filtered} namesakes and noise filtered out` : ""}`;
+  document.getElementById("people").innerHTML = d.people.map(personCard).join("");
+  const fp = document.getElementById("f-person"), fk = document.getElementById("f-kind");
+  d.people.forEach(p => fp.insertAdjacentHTML("beforeend", `<option>${esc(p.name)}</option>`));
+  [...new Set(d.mentions.map(m => m.kind))].sort().forEach(k => fk.insertAdjacentHTML("beforeend", `<option>${esc(k)}</option>`));
+  ["f-person", "f-own", "f-kind"].forEach(id => document.getElementById(id).addEventListener("change", renderRows));
+  renderRows();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+{
+  "_about": "Who to track and how to tell them apart from namesakes. Every rule is a case-insensitive regular expression.",
+  "company": "Acme Cloud",
+  "people": [
+    {
+      "name": "Maya Stone",
+      "role": "Founder & CEO",
+      "name_regex": "\\bmaya\\s+stone\\b",
+      "context_regex": "\\bacme\\s?cloud\\b|\\bacmecloud\\b",
+      "own_authors": "^maya stone$",
+      "own_domains": [
+        "acmecloud.example",
+        "mayastone.example"
+      ]
+    },
+    {
+      "name": "Leo Park",
+      "role": "Head of Sales",
+      "name_regex": "\\bleo\\s+park\\b",
+      "context_regex": "\\bacme\\s?cloud\\b|\\bacmecloud\\b",
+      "own_authors": "^leo park$",
+      "own_domains": [
+        "acmecloud.example"
+      ]
+    }
+  ],
+  "sources": {
+    "google": {
+      "actor": "apify/google-search-scraper",
+      "env_task_id": "TASK_GOOGLE"
+    },
+    "linkedin": {
+      "actor": "harvestapi/linkedin-post-search",
+      "env_task_id": "TASK_LINKEDIN"
+    },
+    "x": {
+      "actor": "xquik/x-tweet-scraper",
+      "env_task_id": "TASK_X"
+    }
+  },
+  "query_templates": {
+    "google": [
+      "\"{{NAME}}\" \"{{COMPANY}}\"",
+      "\"{{NAME}}\" podcast",
+      "\"{{NAME}}\" interview"
+    ],
+    "linkedin": [
+      "\"{{NAME}}\""
+    ],
+    "x": [
+      "\"{{NAME}}\""
+    ]
+  },
+  "kinds": [
+    [
+      "Directory or profile",
+      "theorg\\.|crunchbase\\.|zoominfo\\.|rocketreach\\.|\\bdirectory\\b|^.{0,40}\\| (founder|ceo|head of|vp|director)"
+    ],
+    [
+      "Podcast",
+      "\\bpodcast|episode\\b|\\bep\\.? ?\\d+|spotify\\.com|podcasts\\.apple"
+    ],
+    [
+      "Event or talk",
+      "\\bspeaker|keynote|panel|webinar|summit|conference|meetup|fireside"
+    ],
+    [
+      "Interview or feature",
+      "\\binterview|q&a|in conversation with|profile of|we spoke with|asked .{0,30} about"
+    ],
+    [
+      "Quote in an article",
+      "\\bsaid\\b|\\bsays\\b|according to|told\\b"
+    ],
+    [
+      "List or award",
+      "\\btop \\d+|\\b\\d+ (founders|leaders|people|voices)|\\bawards?\\b|\\blist\\b|shortlist|nominee"
+    ]
+  ],
+  "noise": {
+    "drop": "\\b(obituary|real estate agent|dds|dentist|high school)\\b"
+  }
+}
